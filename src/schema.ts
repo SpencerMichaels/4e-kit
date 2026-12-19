@@ -110,8 +110,19 @@ import type {
  * 'no-saving-throws'.
  * 16: SkillChallenge, a content kind of its own (skills with DC tiers, a level
  * that may follow the party's).
+ * 17: damage `each`, damage dealt again on every turn while the line's state
+ * lasts ("takes 10 acid damage at the start of the worm's turn" while
+ * swallowed): `RepeatTiming`, at the start or end of the source's or the
+ * target's turn.
  */
-export const SCHEMA_VERSION = 16
+export const SCHEMA_VERSION = 17
+
+/**
+ * When damage is dealt again while the line's state (a swallow, a state, a condition) lasts: at the start or end
+ * of each turn of the source (the creature whose power it is: "at the start of the purple worm's turn") or of the
+ * target (the creature taking it: "at the end of its turn", "when it starts its turn swallowed").
+ */
+export interface RepeatTiming { phase: 'start' | 'end'; whose: 'source' | 'target' }
 
 /** A resistance or vulnerability: numeric, a type with no number, or text-only ({ type: 'special', text: 'insubstantial' }). */
 export interface DamageModifier {
@@ -199,8 +210,8 @@ export interface CounterCheck { skill: Skill | `ability:${Ability}`; dc?: number
 
 /** typeChoice: "one of the following types: acid, cold or fire", chosen when used (`types` [], a resistance's `type` 'choice'); 'choice' or a damage-type's [] with no typeChoice: any type, chosen when applied (a theme's "[damage type]"). */
 export type Clause = ClauseBase & (
-  /** extra: conditional (with `if`); critical: "(crit 2d8 + 11)"; duration: dealt later or each turn; by: who deals it, if not the source; amount (+ plus) instead of dice; stacks: "cumulative" (false: "do not stack"), max: its cap. */
-  | { kind: 'damage'; dice?: string; amount?: DamageAmount; plus?: number; types: DamageType[]; typeChoice?: DamageType[]; who: Who | Who[]; extra?: true; critical?: true; by?: Who | Who[]; per?: string; duration?: Duration; saveGroup?: string; byLevel?: ByLevel; stacks?: boolean; max?: number }
+  /** extra: conditional (with `if`); critical: "(crit 2d8 + 11)"; duration: dealt later or each turn; each: on which turns, while the line's state lasts (with duration); by: who deals it, if not the source; amount (+ plus) instead of dice; stacks: "cumulative" (false: "do not stack"), max: its cap. */
+  | { kind: 'damage'; dice?: string; amount?: DamageAmount; plus?: number; types: DamageType[]; typeChoice?: DamageType[]; who: Who | Who[]; extra?: true; critical?: true; by?: Who | Who[]; per?: string; duration?: Duration; each?: RepeatTiming; saveGroup?: string; byLevel?: ByLevel; stacks?: boolean; max?: number }
   /** PC/item formula: "2[W] + Strength modifier". */
   | { kind: 'damage-formula'; text: string; types: DamageType[]; typeChoice?: DamageType[]; byLevel?: ByLevel }
   /** "takes half damage", "deals double damage" (to objects: `if`), "deals maximum damage". */
